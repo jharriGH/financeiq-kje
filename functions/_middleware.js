@@ -1,0 +1,1 @@
+export async function onRequest(ctx){const u=new URL(ctx.request.url);if(u.hostname!=='kjfinancez.com'){u.hostname='kjfinancez.com';u.protocol='https:';u.port='';return Response.redirect(u.toString(),302);}return ctx.next();}
