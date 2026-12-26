@@ -2216,6 +2216,12 @@
         <span class="icon">🚀</span> Mission Control
         <span class="nav-badge" style="background:linear-gradient(135deg,#f5c842,#e6a817);color:#000;">NEW</span>
       </div>
+      <div class="nav-item" onclick="showPage('acquisition-scout')">
+        <span class="icon">🏢</span> Acquisition Scout
+      </div>
+      <div class="nav-item" onclick="showPage('credit-academy')">
+        <span class="icon">🎓</span> Credit Academy
+      </div>
       <div class="nav-item" onclick="showPage('opportunity-finder')">
         <span class="icon">🔎</span> Opportunity Finder
       </div>
@@ -3291,6 +3297,62 @@
 
     <div id="p2Modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
       <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:460px;max-width:92vw;max-height:90vh;overflow:auto;" id="p2ModalBody"></div>
+    </div>
+
+    <!-- ============ ACQUISITION SCOUT ============ -->
+    <div class="page" id="page-acquisition-scout">
+      <div class="topbar">
+        <div class="page-title">Acquisition <span>Scout</span></div>
+        <div class="topbar-right"><button class="btn btn-primary" onclick="asEditDeal('')">+ Add deal</button></div>
+      </div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;">
+        <div style="font-weight:700;margin-bottom:12px;">Buy Box</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+          <input class="settings-input" id="bbInd" placeholder="Industries (comma separated)">
+          <input class="settings-input" id="bbMin" type="number" placeholder="Min price $">
+          <input class="settings-input" id="bbMax" type="number" placeholder="Max price $">
+          <input class="settings-input" id="bbSde" type="number" placeholder="Min SDE $">
+          <input class="settings-input" id="bbHrs" type="number" placeholder="Max owner hours/week">
+          <input class="settings-input" id="bbLoc" placeholder="Location preference">
+          <input class="settings-input" id="bbNotes" placeholder="Notes">
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="asSaveBox()">Save buy box</button>
+      </div>
+
+      <div style="font-weight:700;margin-bottom:8px;">Deal pipeline</div>
+      <div id="asPipeline" style="overflow-x:auto;margin-bottom:16px;"></div>
+      <div id="asCalc" style="margin-bottom:16px;"></div>
+      <div id="asAi" style="margin-bottom:16px;"></div>
+
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;">
+        <div style="font-weight:700;margin-bottom:8px;">Public listing marketplaces</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn btn-ghost" href="https://www.bizbuysell.com" target="_blank" rel="noopener noreferrer">BizBuySell</a>
+          <a class="btn btn-ghost" href="https://www.bizquest.com" target="_blank" rel="noopener noreferrer">BizQuest</a>
+          <a class="btn btn-ghost" href="https://flippa.com" target="_blank" rel="noopener noreferrer">Flippa</a>
+          <a class="btn btn-ghost" href="https://acquire.com" target="_blank" rel="noopener noreferrer">Acquire</a>
+          <a class="btn btn-ghost" href="https://empireflippers.com" target="_blank" rel="noopener noreferrer">Empire Flippers</a>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-top:8px;">Opens in a new tab. Add anything you find as a deal above.</div>
+      </div>
+    </div>
+
+    <!-- ============ CREDIT ACADEMY ============ -->
+    <div class="page" id="page-credit-academy">
+      <div class="topbar"><div class="page-title">Credit <span>Academy</span></div></div>
+      <div id="acProgress" style="font-size:13px;color:var(--text2);margin-bottom:12px;"></div>
+      <div id="acLessons" style="margin-bottom:24px;"></div>
+      <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:10px;">AI Tutor</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+        <div id="acChat" style="max-height:360px;overflow-y:auto;margin-bottom:12px;font-size:14px;line-height:1.6;"></div>
+        <div style="display:flex;gap:8px;"><input class="settings-input" id="acInput" placeholder="Ask about legal credit and business buying..." style="flex:1;" onkeydown="if(event.key==='Enter')acSend()"><button class="btn btn-primary" id="acSendBtn" onclick="acSend()">Send</button></div>
+        <div style="margin-top:8px;"><button class="btn btn-ghost" onclick="acClearChat()">Clear chat</button></div>
+      </div>
+    </div>
+
+    <div id="p3Modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:460px;max-width:92vw;max-height:90vh;overflow:auto;" id="p3ModalBody"></div>
     </div>
 
     <!-- ============ TAX TRACKER ============ -->
@@ -7629,6 +7691,8 @@ function showPage(name) {
   if (name === 'debtcalc') setTimeout(function() { renderDebtCalcRows(); updateDebtCalc(); }, 50);
   if (name === 'goals') setTimeout(renderGoals, 50);
   if (name === 'mission-control') setTimeout(renderMissionControl, 50);
+  if (name === 'acquisition-scout') setTimeout(renderAcquisitionScout, 50);
+  if (name === 'credit-academy') setTimeout(renderCreditAcademy, 50);
   if (name === 'opportunity-finder') setTimeout(renderOpportunityFinder, 50);
   if (name === 'deployment-planner') setTimeout(renderDeploymentPlanner, 50);
   if (name === 'goal-interview') setTimeout(renderGoalInterview, 50);
@@ -11646,6 +11710,219 @@ async function giApply() {
   const ab = by('acquire_business'); if (ab) await mcUpdate('goals', ab.id, { notes: ['Buy box:', a.buyIndustry, a.buyPrice, a.buyHours ? a.buyHours + ' hrs/wk' : '', a.remote, a.style].filter(Boolean).join(' | ') });
   const dp = by('debt_payoff'); if (dp && a.spsDate) await mcUpdate('goals', dp.id, { notes: 'SPS decision date ' + a.spsDate + (a.spsContact ? ' (' + a.spsContact + ')' : '') });
   showToast('Goals updated', 'success'); showPage('mission-control');
+}
+
+
+// =============================================
+// PHASE 3 — ACQUISITION SCOUT + CREDIT ACADEMY
+// =============================================
+const AS = { box: null, deals: [], sel: null, calc: { rate: 10.5, years: 10, salary: 60000, equityPct: 10 } };
+const AS_STAGES = ['found', 'contacted', 'nda', 'loi', 'diligence', 'closed', 'passed'];
+
+function p3Open(html) { document.getElementById('p3ModalBody').innerHTML = html; document.getElementById('p3Modal').style.display = 'flex'; }
+function p3Close() { document.getElementById('p3Modal').style.display = 'none'; }
+const AS_DISCLAIMER = 'Not financial advice. Have a CPA and an SBA lender review any deal.';
+
+async function renderAcquisitionScout() {
+  const [box, deals] = await Promise.all([mcRows('buy_box', 'created_at'), mcRows('deals', 'created_at')]);
+  AS.box = box[0] || null; AS.deals = deals;
+  const b = AS.box || {};
+  const s = (i, v) => document.getElementById(i).value = v == null ? '' : v;
+  s('bbInd', b.industry_list); s('bbMin', b.min_price); s('bbMax', b.max_price); s('bbSde', b.min_sde); s('bbHrs', b.max_owner_hours); s('bbLoc', b.location_pref); s('bbNotes', b.notes);
+  asRenderPipeline(); asRenderCalc();
+}
+async function asSaveBox() {
+  const g = i => document.getElementById(i).value, n = i => g(i) === '' ? null : parseFloat(g(i));
+  const row = { industry_list: g('bbInd'), min_price: n('bbMin'), max_price: n('bbMax'), min_sde: n('bbSde'), max_owner_hours: n('bbHrs'), location_pref: g('bbLoc'), notes: g('bbNotes') };
+  const ok = AS.box ? await mcUpdate('buy_box', AS.box.id, row) : await mcInsert('buy_box', row);
+  if (ok) { showToast('Buy box saved', 'success'); renderAcquisitionScout(); }
+}
+function asRenderPipeline() {
+  const el = document.getElementById('asPipeline');
+  if (!AS.deals.length) { el.innerHTML = '<div style="color:var(--text2);font-size:13px;">No deals yet. Add one from a listing site below.</div>'; return; }
+  el.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:760px;">
+    <tr style="text-align:left;color:var(--text2);"><th>Deal</th><th>Industry</th><th>Price</th><th>SDE</th><th>Multiple</th><th>Owner hrs/wk</th><th>Stage</th><th></th></tr>
+    ${AS.deals.map(d => `<tr style="border-top:1px solid var(--border);${AS.sel === d.id ? 'background:rgba(255,255,255,0.04);' : ''}">
+      <td><strong>${d.source_url ? `<a href="${mcEsc(d.source_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">${mcEsc(d.name)}</a>` : mcEsc(d.name)}</strong></td>
+      <td>${mcEsc(d.industry || '')}</td><td>${mcMoney(d.asking_price)}</td><td>${mcMoney(d.sde)}</td>
+      <td>${d.sde > 0 ? (d.asking_price / d.sde).toFixed(2) + 'x' : ''}</td><td>${d.owner_hours_week != null ? d.owner_hours_week : ''}</td>
+      <td><select class="settings-input" onchange="asSetStage('${d.id}', this.value)">${AS_STAGES.map(s => `<option value="${s}" ${d.stage === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td style="white-space:nowrap;"><button class="btn btn-ghost" onclick="asSelect('${d.id}')">Calc</button> <button class="btn btn-ghost" onclick="asEditDeal('${d.id}')">Edit</button> <button class="btn btn-ghost" onclick="asDeleteDeal('${d.id}')">✕</button></td></tr>`).join('')}
+  </table>`;
+}
+async function asSetStage(id, stage) { await mcUpdate('deals', id, { stage }); const d = AS.deals.find(x => x.id === id); if (d) d.stage = stage; }
+function asSelect(id) { AS.sel = id; document.getElementById('asAi').innerHTML = ''; asRenderPipeline(); asRenderCalc(); const c = document.getElementById('asCalc'); if (c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth' }); }
+async function asDeleteDeal(id) { if (!confirm('Delete this deal?')) return; await mcRemove('deals', id); if (AS.sel === id) AS.sel = null; renderAcquisitionScout(); }
+function asEditDeal(id) {
+  const d = AS.deals.find(x => x.id === id) || { name: '', industry: '', asking_price: '', sde: '', revenue: '', owner_hours_week: '', location: '', source_url: '', notes: '', stage: 'found' };
+  const f = (i, l, v, t) => `<div style="margin-bottom:10px;"><label style="font-size:11px;color:var(--text2);font-family:'Space Mono',monospace;display:block;margin-bottom:4px;">${l}</label><input class="settings-input" id="${i}" type="${t || 'text'}" value="${mcEsc(v == null ? '' : v)}" style="width:100%;"></div>`;
+  p3Open(`<div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:14px;">${id ? 'Edit' : 'Add'} deal</div>
+    ${f('adName', 'NAME', d.name)}${f('adInd', 'INDUSTRY', d.industry)}${f('adPrice', 'ASKING PRICE $', d.asking_price, 'number')}${f('adSde', 'SDE $', d.sde, 'number')}${f('adRev', 'REVENUE $', d.revenue, 'number')}${f('adHrs', 'OWNER HOURS / WEEK', d.owner_hours_week, 'number')}${f('adLoc', 'LOCATION', d.location)}${f('adUrl', 'SOURCE URL', d.source_url)}${f('adNotes', 'NOTES', d.notes)}
+    <div style="display:flex;gap:10px;margin-top:8px;"><button class="btn btn-primary" style="flex:1;" onclick="asSaveDeal('${id}')">Save</button><button class="btn btn-ghost" onclick="p3Close()">Cancel</button></div>`);
+}
+async function asSaveDeal(id) {
+  const g = i => document.getElementById(i).value, n = i => g(i) === '' ? null : parseFloat(g(i));
+  const row = { name: g('adName').trim(), industry: g('adInd'), asking_price: n('adPrice'), sde: n('adSde'), revenue: n('adRev'), owner_hours_week: n('adHrs'), location: g('adLoc'), source_url: g('adUrl'), notes: g('adNotes') };
+  if (!row.name) { showToast('Name required', 'error'); return; }
+  if (id) await mcUpdate('deals', id, row); else await mcInsert('deals', Object.assign({ stage: 'found' }, row));
+  p3Close(); renderAcquisitionScout();
+}
+
+// ---- Deal calculator ----
+function asCompute(d, c) {
+  const price = parseFloat(d.asking_price) || 0, sde = parseFloat(d.sde) || 0, rev = parseFloat(d.revenue) || 0;
+  const equity = price * c.equityPct / 100, loan = price - equity, n = c.years * 12;
+  const pay = dpPayment(loan, c.rate, n), ds = pay * 12;
+  const cash = sde - c.salary, dscr = ds > 0 ? cash / ds : null;
+  const worstSde = rev > 0 ? sde - 0.2 * rev : sde * 0.8;
+  const worstCash = worstSde - c.salary, worstDscr = ds > 0 ? worstCash / ds : null;
+  return { price, sde, multiple: sde > 0 ? price / sde : null, equity, loan, pay, ds, cash, dscr, payback: cash > 0 ? price / cash : null, worstSde, worstCash, worstDscr, worstPayback: worstCash > 0 ? price / worstCash : null, revKnown: rev > 0 };
+}
+function asRenderCalc() {
+  const el = document.getElementById('asCalc');
+  const d = AS.deals.find(x => x.id === AS.sel);
+  if (!d) { el.innerHTML = ''; return; }
+  const c = AS.calc, r = asCompute(d, c);
+  const dc = v => v == null ? '<span style="color:var(--text2);">n/a</span>' : `<strong style="color:${v < 1.25 ? '#ff6b6b' : 'var(--income)'};">${v.toFixed(2)}${v < 1.25 ? ' (below 1.25)' : ''}</strong>`;
+  const inp = (k, l, step) => `<div><label style="font-size:11px;color:var(--text2);display:block;">${l}</label><input class="settings-input" type="number" step="${step}" value="${c[k]}" style="width:100%;" onchange="AS.calc.${k}=parseFloat(this.value)||0;asRenderCalc()"></div>`;
+  el.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;">
+    <div style="font-weight:700;margin-bottom:10px;">Deal calculator: ${mcEsc(d.name)}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;">${inp('rate', 'Loan rate %', '0.1')}${inp('years', 'Term (years)', '1')}${inp('salary', 'Owner salary assumption $', '1000')}${inp('equityPct', 'Equity injection %', '1')}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr style="color:var(--text2);text-align:left;"><th></th><th>Base case</th><th>Worst case (revenue down 20%)</th></tr>
+      <tr><td>Price / SDE multiple</td><td colspan="2">${r.multiple != null ? r.multiple.toFixed(2) + 'x' : 'n/a'}</td></tr>
+      <tr><td>Equity injection (${c.equityPct}%)</td><td colspan="2">${mcMoney(r.equity)}</td></tr>
+      <tr><td>Loan amount</td><td colspan="2">${mcMoney(r.loan)}</td></tr>
+      <tr><td>Monthly loan payment</td><td colspan="2">${mcMoney(r.pay)} (${mcMoney(r.ds)} per year)</td></tr>
+      <tr><td>SDE</td><td>${mcMoney(r.sde)}</td><td>${mcMoney(r.worstSde)}</td></tr>
+      <tr><td>Cash after owner salary</td><td>${mcMoney(r.cash)}</td><td>${mcMoney(r.worstCash)}</td></tr>
+      <tr><td>Debt service coverage ratio</td><td>${dc(r.dscr)}</td><td>${dc(r.worstDscr)}</td></tr>
+      <tr><td>Payback period</td><td>${r.payback != null ? r.payback.toFixed(1) + ' yrs' : 'n/a'}</td><td>${r.worstPayback != null ? r.worstPayback.toFixed(1) + ' yrs' : 'never at this cash level'}</td></tr>
+    </table>
+    <div style="font-size:12px;color:var(--text2);margin-top:8px;">DSCR = (SDE minus owner salary) / annual debt service; SBA-style lenders commonly look for 1.25 or higher. Worst case subtracts 20% of revenue from SDE${r.revKnown ? '' : ' (revenue not entered, so 20% of SDE is used)'}. These are estimates.</div>
+    <div style="margin-top:12px;"><button class="btn btn-primary" onclick="asAnalyze()">🤖 AI Deal Analyzer</button></div>
+  </div>`;
+}
+
+async function asAnalyze() {
+  const d = AS.deals.find(x => x.id === AS.sel), box = document.getElementById('asAi');
+  if (!d) return;
+  box.innerHTML = '<div style="padding:16px;color:var(--text2);">Analyzing...</div>';
+  const r = asCompute(d, AS.calc), b = AS.box || {};
+  const system = 'You help a first-time small-business buyer think through one acquisition. Using only the numbers given, list: (1) the main RISKS, (2) QUESTIONS TO ASK THE SELLER, (3) a DILIGENCE CHECKLIST covering customer concentration, owner dependence, books versus tax returns, licenses, and the lease. Compare the deal to the buyer buy box factually. Do NOT tell the buyer to buy or not to buy, do not rate the deal good or bad, never recommend a specific loan, lender or product, and never promise approvals or returns. End with this exact line: ' + AS_DISCLAIMER;
+  const user = `DEAL: ${d.name} | industry ${d.industry || 'n/a'} | location ${d.location || 'n/a'}\nAsking ${mcMoney(d.asking_price)}, SDE ${mcMoney(d.sde)}, revenue ${mcMoney(d.revenue)}, owner hours/week ${d.owner_hours_week == null ? 'n/a' : d.owner_hours_week}, stage ${d.stage}\nCalc (rate ${AS.calc.rate}%, ${AS.calc.years} yrs, owner salary ${mcMoney(AS.calc.salary)}): multiple ${r.multiple ? r.multiple.toFixed(2) : 'n/a'}x, DSCR ${r.dscr != null ? r.dscr.toFixed(2) : 'n/a'}, worst-case DSCR ${r.worstDscr != null ? r.worstDscr.toFixed(2) : 'n/a'}, payback ${r.payback != null ? r.payback.toFixed(1) : 'n/a'} yrs\nBUY BOX: industries ${b.industry_list || 'n/a'}; price ${b.min_price || 'n/a'} to ${b.max_price || 'n/a'}; min SDE ${b.min_sde || 'n/a'}; max owner hours ${b.max_owner_hours || 'n/a'}; location ${b.location_pref || 'n/a'}\nNotes: ${d.notes || 'none'}`;
+  try {
+    const resp = await fetch(KJ_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ max_tokens: 1200, system, messages: [{ role: 'user', content: user }] }) });
+    const data = await resp.json();
+    let text = (data.content && data.content[0] && data.content[0].text) || 'Could not get a response. Please try again.';
+    if (text.indexOf(AS_DISCLAIMER) === -1) text += '\n\n' + AS_DISCLAIMER;
+    box.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;font-size:14px;line-height:1.6;"><div style="font-weight:700;margin-bottom:8px;">Deal analysis: ${mcEsc(d.name)}</div>${mcEsc(text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</div>`;
+  } catch (e) {
+    box.innerHTML = '<div style="padding:16px;color:#ff8a5c;">Analysis failed. Check your connection and try again. ' + AS_DISCLAIMER + '</div>';
+  }
+}
+
+// ---- Credit Academy ----
+const AC_LESSONS = [
+  // LEGIT
+  ['pay-on-time', 'LEGIT', 'On-time payment history', 'Payment history is the largest part of most scoring models. Autopay the minimum on every account.', 'A single 30-day late payment can drop a score a lot and stays on reports for years. Autopay can fail if the bank account is short.'],
+  ['utilization-timing', 'LEGIT', 'Utilization under 10% and reporting-date timing', 'Card issuers usually report the statement balance. Paying down before the statement closes lowers reported utilization.', 'Paying down before the statement date can still leave a high balance if you spend again; keep paying on time every month regardless.'],
+  ['dispute-errors', 'LEGIT', 'Disputing real errors', 'The FCRA gives you the right to dispute inaccurate items with the bureau and the furnisher, free of charge.', 'Disputes must be truthful and documented. Accurate items will be verified and stay on the report.'],
+  ['biz-ladder', 'LEGIT', 'Business credit ladder: vendor to store to bank', 'Start with net-30 vendors that report, then store/fleet cards, then bank lines, each building the business file.', 'Personal guarantees can tie the debt to you personally. Only some vendors report to the business bureaus; confirm before relying on one.'],
+  ['zero-promo', 'LEGIT', '0% promos paid off before expiry', 'A 0% intro APR can be a cheap short-term bridge if the whole balance is paid before the promo ends.', 'Unpaid balances can start accruing at a high APR, sometimes retroactively. A missed payment can cancel the promo.'],
+  ['authorized-user', 'LEGIT', 'Authorized-user basics', 'Being added to a family member\'s old, well-managed card can add history to your file.', 'Their late payments or high balances can hurt you, and not every issuer reports authorized users. Never pay anyone to be added.'],
+  ['secured-builder', 'LEGIT', 'Secured cards and credit-builder loans', 'These report on-time payments for people building or rebuilding credit, with limited downside.', 'Fees and interest vary a lot, and some products do not report to all three bureaus. Check before you open one.'],
+  ['biz-file', 'LEGIT', 'D-U-N-S, Experian and Equifax business file setup', 'A free D-U-N-S number and business file lets vendors and lenders see the business separately from you.', 'Paid "monitoring" upsells are not required to get a file. Keep your business name, address and phone consistent everywhere.'],
+  // RISKY
+  ['bt-churning', 'RISKY', 'Balance-transfer churning', 'Moving balances between 0% offers can delay interest.', 'Transfer fees add up, approvals are not guaranteed, hard inquiries pile up, and issuers can close accounts. Check card terms and fees.'],
+  ['many-cards', 'RISKY', 'Applying for many cards at once', 'Some people do this to capture sign-up offers.', 'Multiple hard inquiries, lower average account age, denials, and lender red flags, especially during a mortgage modification review.'],
+  ['tradelines', 'RISKY', 'Buying tradelines', 'Sellers rent seasoned authorized-user spots on strangers\' cards.', 'Lenders and scoring models may discount or flag them, it may violate issuer terms, and some sellers are scams. Treat it as high risk.'],
+  ['points-arbitrage', 'RISKY', 'Rewards-points arbitrage at scale', 'Using cards heavily to earn points or cash back.', 'Fees, interest, shutdown risk when banks notice unusual patterns, and cash-flow strain. Check card terms before trying.'],
+  // DON'T DO
+  ['cpn', 'DON\'T DO', 'CPNs or any new identity', 'Credit Privacy Numbers sold as a "fresh start".', 'Illegal. Using a number that is not your own SSN on credit applications is fraud and can mean federal charges.'],
+  ['inflate-income', 'DON\'T DO', 'Inflating income or business revenue on applications', 'Padding numbers to get approved.', 'Illegal. False statements on a loan application can be bank fraud, and it voids SBA and bank approvals.'],
+  ['fake-business', 'DON\'T DO', 'Fake businesses or shell invoices', 'Creating paper activity to look bigger.', 'Illegal. This is fraud and can bring criminal charges and civil liability.'],
+  ['false-disputes', 'DON\'T DO', 'False dispute claims on accurate items', 'Disputing correct accounts hoping the bureau fails to verify.', 'Illegal when knowingly false. It can be fraud, and the item will usually be verified and stay on the report.'],
+  ['repair-promises', 'DON\'T DO', 'Credit-repair promises of removing accurate negatives', 'Companies promising to delete accurate late payments or collections.', 'Illegal under the Credit Repair Organizations Act to promise this, and you can lose your money. Accurate items cannot be erased.']
+];
+const AC = { done: {}, chat: [] };
+const AC_BADGE = { 'LEGIT': ['#28c878', 'rgba(40,200,120,0.15)'], 'RISKY': ['#f5c842', 'rgba(245,200,66,0.15)'], "DON'T DO": ['#ff5050', 'rgba(255,80,80,0.15)'] };
+const AC_SYSTEM = 'You are a patient tutor teaching legal credit and business-buying concepts to a small-business owner. Label risk honestly using these tags: LEGIT, RISKY, or DON\'T DO. Never recommend a specific loan, card, lender or product. Never promise approvals, score increases or returns. If asked for help with anything in the DON\'T DO category (CPNs or any new identity, inflating income or revenue, fake businesses or shell invoices, false dispute claims on accurate items, or credit-repair promises to remove accurate negatives), do not help; only explain why it is illegal and what lawful alternatives exist. Keep answers under 250 words. Always end with the exact line: Not financial advice.';
+
+async function renderCreditAcademy() {
+  const rows = await mcRows('academy_progress');
+  AC.done = {}; rows.forEach(r => { AC.done[r.lesson_key] = r.done; });
+  acRenderLessons(); await acLoadChat();
+}
+function acRenderLessons() {
+  const total = AC_LESSONS.length, n = AC_LESSONS.filter(l => AC.done[l[0]]).length;
+  document.getElementById('acProgress').textContent = n + ' of ' + total + ' lessons reviewed';
+  document.getElementById('acLessons').innerHTML = AC_LESSONS.map(l => {
+    const col = AC_BADGE[l[1]];
+    return `<div style="background:var(--card);border:1px solid var(--border);border-left:4px solid ${col[0]};border-radius:12px;padding:14px 16px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="background:${col[1]};color:${col[0]};font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px;">${mcEsc(l[1])}</span>
+        <strong style="flex:1;">${mcEsc(l[2])}</strong>
+        <label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" ${AC.done[l[0]] ? 'checked' : ''} onchange="acToggle('${l[0]}', this.checked)"> Reviewed</label>
+      </div>
+      <div style="font-size:13px;margin-top:8px;"><strong>Why:</strong> ${mcEsc(l[3])}</div>
+      <div style="font-size:13px;margin-top:4px;color:var(--text2);"><strong>How it can go wrong:</strong> ${mcEsc(l[4])}</div>
+    </div>`;
+  }).join('');
+}
+async function acToggle(key, done) {
+  AC.done[key] = done;
+  await dbUpsert('academy_progress', [{ lesson_key: key, done, done_at: done ? new Date().toISOString() : null, updated_at: new Date().toISOString() }], 'lesson_key');
+  acRenderLessons();
+}
+
+// Chat (50-message cap, persisted in chat_history as chat_type 'academy')
+async function acLoadChat() {
+  AC.chat = [];
+  if (db) {
+    try {
+      const { data } = await db.from('chat_history').select('id,role,content,created_at').eq('chat_type', 'academy').order('created_at', { ascending: false }).limit(50);
+      AC.chat = (data || []).reverse();
+    } catch (e) { console.warn('academy chat load', e.message); }
+  }
+  acRenderChat();
+}
+function acRenderChat() {
+  const el = document.getElementById('acChat');
+  if (!AC.chat.length) { el.innerHTML = '<div style="color:var(--text2);">Ask me anything about legal credit building or buying a business. I will label ideas LEGIT, RISKY or DON\'T DO.</div>'; return; }
+  el.innerHTML = AC.chat.map(m => `<div style="margin-bottom:10px;"><strong>${m.role === 'user' ? 'You' : 'Tutor'}:</strong> ${mcEsc(m.content).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+async function acPush(role, content) {
+  const row = { role, content };
+  AC.chat.push(row);
+  if (db) {
+    try { const { data } = await db.from('chat_history').insert([{ chat_type: 'academy', role, content }]).select('id').maybeSingle(); if (data) row.id = data.id; } catch (e) {}
+  }
+  while (AC.chat.length > 50) { const old = AC.chat.shift(); if (old.id && db) { try { await db.from('chat_history').delete().eq('id', old.id); } catch (e) {} } }
+}
+async function acSend() {
+  const input = document.getElementById('acInput'), btn = document.getElementById('acSendBtn'), text = input.value.trim();
+  if (!text || btn.disabled) return;
+  btn.disabled = true; input.value = '';
+  await acPush('user', text); acRenderChat();
+  let msgs = AC.chat.slice(-50).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  try {
+    const resp = await fetch(KJ_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ max_tokens: 800, system: AC_SYSTEM, messages: msgs }) });
+    const data = await resp.json();
+    let reply = (data.content && data.content[0] && data.content[0].text) || 'Sorry, I could not get a response. Please try again.';
+    if (!/Not financial advice\.\s*$/.test(reply)) reply += '\n\nNot financial advice.';
+    await acPush('assistant', reply);
+  } catch (e) {
+    AC.chat.push({ role: 'assistant', content: 'Connection error. Please try again. Not financial advice.' });
+  }
+  acRenderChat(); btn.disabled = false; input.focus();
+}
+async function acClearChat() {
+  if (!confirm('Clear the tutor chat?')) return;
+  if (db) { try { await db.from('chat_history').delete().eq('chat_type', 'academy'); } catch (e) {} }
+  AC.chat = []; acRenderChat();
 }
 
 </script>
