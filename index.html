@@ -2208,6 +2208,14 @@
     </div>
 
     <div class="nav-section">
+      <div class="nav-label">Goals</div>
+      <div class="nav-item" onclick="showPage('mission-control')">
+        <span class="icon">🚀</span> Mission Control
+        <span class="nav-badge" style="background:linear-gradient(135deg,#f5c842,#e6a817);color:#000;">NEW</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
       <div class="nav-label">Overview</div>
       <div class="nav-item active" onclick="showPage('dashboard')">
         <span class="icon">📊</span> Dashboard
@@ -3178,6 +3186,44 @@
       </div>
       <div id="goalsContainer">
         <div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-title">No Goals Yet</div><div>Set your first savings goal to track progress</div><button class="btn btn-primary" style="margin-top:16px;" onclick="showAddGoalModal()">+ Add Goal</button></div>
+      </div>
+    </div>
+
+    <!-- ============ MISSION CONTROL ============ -->
+    <div class="page" id="page-mission-control">
+      <div class="topbar">
+        <div class="page-title">Mission <span>Control</span></div>
+        <div class="topbar-right">
+          <button class="btn btn-primary" onclick="mcWeeklyCheckin()">🤖 Weekly Check-In</button>
+        </div>
+      </div>
+      <div id="mcCheckin" style="display:none;margin-bottom:16px;"></div>
+      <div id="mcSavingsWidget" style="margin-bottom:16px;"></div>
+      <div id="mcGoals"></div>
+
+      <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin:28px 0 12px;">Business Credit Tracker</div>
+      <div id="mcTiers" style="margin-bottom:16px;"></div>
+      <div id="mcBizTotals" style="margin-bottom:16px;"></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;">
+        <div style="font-weight:700;margin-bottom:12px;">Log a credit application</div>
+        <div id="mcGuardrail" style="display:none;background:rgba(255,80,80,0.12);border:1px solid #ff5050;color:#ff9b9b;border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:13px;">SPS loan modification in progress. New credit applications and new debt can affect underwriting. Confirm with your SPS contact before applying.</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
+          <input class="settings-input" id="mcAppDate" type="date" title="Applied on">
+          <input class="settings-input" id="mcAppLender" placeholder="Lender">
+          <select class="settings-input" id="mcAppType" onchange="mcCheckGuardrail()"><option value="business">Business</option><option value="personal">Personal</option></select>
+          <input class="settings-input" id="mcAppReq" type="number" placeholder="Requested $" oninput="mcCheckGuardrail()">
+          <input class="settings-input" id="mcAppApproved" type="number" placeholder="Approved $">
+          <select class="settings-input" id="mcAppStatus"><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option></select>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="mcAppInq" checked> Hard inquiry</label>
+          <input class="settings-input" id="mcAppNotes" placeholder="Notes">
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="mcSaveApplication()">Save application</button>
+      </div>
+      <div id="mcInquiry" style="margin-bottom:12px;"></div>
+      <div id="mcApps" style="overflow-x:auto;"></div>
+
+      <div id="mcModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:420px;max-width:92vw;max-height:90vh;overflow:auto;" id="mcModalBody"></div>
       </div>
     </div>
 
@@ -7516,6 +7562,7 @@ function showPage(name) {
   if (name === 'billcalendar') setTimeout(renderCalendar, 50);
   if (name === 'debtcalc') setTimeout(function() { renderDebtCalcRows(); updateDebtCalc(); }, 50);
   if (name === 'goals') setTimeout(renderGoals, 50);
+  if (name === 'mission-control') setTimeout(renderMissionControl, 50);
   if (name === 'taxtracker') setTimeout(renderTaxTracker, 50);
   if (name === 'forecast') setTimeout(renderForecast, 50);
   if (name === 'documents') setTimeout(renderDocLib, 50);
@@ -10920,6 +10967,365 @@ async function invDelete(i) {
 
 async function invSave() {
   await saveSetting('invoice_data', { list: invList, nextNum: invNextNum });
+}
+
+
+// =============================================
+// GOALS — MISSION CONTROL (Phase 1)
+// =============================================
+const MC = { goals: [], miles: [], apps: [], savings: [], debtStart: null, inqBudget: 6 };
+
+function mcEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function mcMoney(n) { return '$' + Math.round(Number(n) || 0).toLocaleString(); }
+function mcToday() { return new Date().toISOString().slice(0,10); }
+function mcDaysLeft(d) {
+  if (!d) return null;
+  return Math.ceil((new Date(d + 'T00:00:00') - new Date()) / 86400000);
+}
+async function mcRows(table, order) {
+  if (!db) return [];
+  try {
+    let q = db.from(table).select('*');
+    if (order) q = q.order(order, { ascending: true });
+    const { data, error } = await q;
+    if (error) { console.warn(table, error.message); return []; }
+    return data || [];
+  } catch (e) { console.warn(table, e.message); return []; }
+}
+async function mcInsert(table, row) {
+  if (!db) return null;
+  try {
+    const { data, error } = await db.from(table).insert([row]).select().maybeSingle();
+    if (error) { showToast('Save failed: ' + error.message, 'error'); return null; }
+    return data;
+  } catch (e) { showToast('Save failed: ' + e.message, 'error'); return null; }
+}
+async function mcUpdate(table, id, patch) {
+  if (!db) return false;
+  try {
+    patch.updated_at = new Date().toISOString();
+    const { error } = await db.from(table).update(patch).eq('id', id);
+    if (error) { showToast('Update failed: ' + error.message, 'error'); return false; }
+    return true;
+  } catch (e) { showToast('Update failed: ' + e.message, 'error'); return false; }
+}
+async function mcRemove(table, id) {
+  if (!db) return false;
+  try {
+    const { error } = await db.from(table).delete().eq('id', id);
+    if (error) { showToast('Delete failed: ' + error.message, 'error'); return false; }
+    return true;
+  } catch (e) { showToast('Delete failed: ' + e.message, 'error'); return false; }
+}
+
+// ---- Data read from existing pages (read-only) ----
+function mcNonMortgageDebt() {
+  try {
+    return (debtRows || []).filter(r => !/mortgage|sps/i.test(r.name || '')).reduce((s, r) => s + (parseFloat(r.balance) || 0), 0);
+  } catch (e) { return 0; }
+}
+function mcAvalancheMonths() {
+  try {
+    const d = (debtRows || []).filter(r => !/mortgage|sps/i.test(r.name || '') && r.balance > 0).map(r => ({ b: r.balance, apr: r.apr || 0, p: r.minPmt || 0 }));
+    if (!d.length) return 0;
+    const totalPmt = d.reduce((s, r) => s + r.p, 0);
+    if (totalPmt <= 0) return null;
+    let m = 0;
+    while (m < 600 && d.some(r => r.b > 0.5)) {
+      m++;
+      let pool = totalPmt;
+      d.forEach(r => { if (r.b > 0) { r.b += r.b * (r.apr / 1200); } });
+      d.sort((a, b) => b.apr - a.apr);
+      d.forEach(r => { if (r.b > 0) { const pay = Math.min(r.p, r.b); r.b -= pay; pool -= pay; } });
+      for (const r of d) { if (pool <= 0) break; if (r.b > 0) { const x = Math.min(pool, r.b); r.b -= x; pool -= x; } }
+    }
+    return m >= 600 ? null : m;
+  } catch (e) { return null; }
+}
+function mcAvgCashFlow() {
+  const txs = (appState && appState.transactions) || [];
+  if (!txs.length) return null;
+  const inc = txs.filter(t => t.type === 'credit').reduce((s, t) => s + t.amount, 0);
+  const exp = txs.filter(t => t.type !== 'credit').reduce((s, t) => s + t.amount, 0);
+  return (inc - exp) / Math.max((appState.months || []).length, 1);
+}
+function mcBizApproved() {
+  return MC.apps.filter(a => a.type === 'business' && a.status === 'approved').reduce((s, a) => s + (parseFloat(a.approved_amount) || 0), 0);
+}
+function mcInquiries12m() {
+  const cutoff = new Date(); cutoff.setFullYear(cutoff.getFullYear() - 1);
+  return MC.apps.filter(a => a.hard_inquiry && a.applied_on && new Date(a.applied_on + 'T00:00:00') >= cutoff).length;
+}
+
+// ---- Seeding ----
+async function mcSeed() {
+  if (!db) return;
+  if (!MC.goals.length) {
+    const seeds = [
+      { key: 'business_credit', title: 'Business Credit', target_value: 1000000, current_value: 0, unit: '$', target_date: '2027-06-30', status: 'active', notes: '' },
+      { key: 'personal_score', title: 'Personal Credit Score', target_value: 800, current_value: (typeof creditState !== 'undefined' ? creditState.personalScore : 680), unit: 'pts', target_date: '2027-12-31', status: 'active', notes: '' },
+      { key: 'debt_payoff', title: 'Debt Payoff', target_value: 0, current_value: mcNonMortgageDebt(), unit: '$', target_date: '2027-12-31', status: 'active', notes: '' },
+      { key: 'credit_income', title: 'Credit-to-Income (monthly)', target_value: 5000, current_value: 0, unit: '$/mo', target_date: '2027-12-31', status: 'active', notes: '' },
+      { key: 'acquire_business', title: 'Acquire a Business', target_value: 4, current_value: 0, unit: 'steps', target_date: '2027-12-31', status: 'active', notes: '' }
+    ];
+    for (const g of seeds) await mcInsert('goals', g);
+    MC.goals = await mcRows('goals', 'created_at');
+  }
+  const need = [];
+  const has = k => MC.miles.some(m => m.goal_key === k);
+  if (!has('acquire_business')) ['Define buy box', 'Find 10 candidates', 'Make first offer', 'Close'].forEach(t => need.push({ goal_key: 'acquire_business', title: t }));
+  if (!has('business_credit')) ['Foundation (EIN, DUNS, bank account, business address/phone)', 'Net-30 vendors', 'Store / fleet cards', 'Bank lines and cash-flow loans'].forEach(t => need.push({ goal_key: 'business_credit', title: t }));
+  for (const m of need) await mcInsert('goal_milestones', m);
+  if (need.length) MC.miles = await mcRows('goal_milestones', 'created_at');
+}
+
+// ---- Goal math ----
+function mcGoalCurrent(g) {
+  if (g.key === 'business_credit') return mcBizApproved();
+  if (g.key === 'debt_payoff') return mcNonMortgageDebt();
+  if (g.key === 'acquire_business') return MC.miles.filter(m => m.goal_key === 'acquire_business' && m.done).length;
+  return parseFloat(g.current_value) || 0;
+}
+function mcGoalTarget(g) {
+  if (g.key === 'acquire_business') return MC.miles.filter(m => m.goal_key === 'acquire_business').length || 1;
+  return parseFloat(g.target_value) || 0;
+}
+function mcGoalPct(g) {
+  const cur = mcGoalCurrent(g), tgt = mcGoalTarget(g);
+  if (g.key === 'debt_payoff') {
+    const start = MC.debtStart || cur;
+    return start > 0 ? Math.max(0, Math.min(100, (start - cur) / start * 100)) : 100;
+  }
+  return tgt > 0 ? Math.max(0, Math.min(100, cur / tgt * 100)) : 0;
+}
+function mcPace(g) {
+  if (!g.target_date || !g.created_at) return null;
+  const s = new Date(g.created_at).getTime(), e = new Date(g.target_date + 'T00:00:00').getTime(), n = Date.now();
+  if (e <= s) return null;
+  const expected = Math.max(0, Math.min(100, (n - s) / (e - s) * 100));
+  const actual = mcGoalPct(g);
+  const diff = actual - expected;
+  return { expected, actual, diff, label: diff >= 0 ? 'Ahead of pace' : 'Behind pace', color: diff >= 0 ? 'var(--income)' : '#ff8a5c' };
+}
+
+// ---- Render ----
+async function renderMissionControl() {
+  const [goals, miles, apps, savings, ds, ib] = await Promise.all([
+    mcRows('goals', 'created_at'), mcRows('goal_milestones', 'created_at'),
+    mcRows('credit_applications', 'applied_on'), mcRows('savings_log', 'month'),
+    loadSetting('mc_debt_start', null), loadSetting('mc_inquiry_budget', 6)
+  ]);
+  MC.goals = goals; MC.miles = miles; MC.apps = apps; MC.savings = savings;
+  MC.inqBudget = parseInt(ib) || 6;
+  MC.debtStart = ds ? parseFloat(ds) : null;
+  if (!MC.debtStart) { const cur = mcNonMortgageDebt(); if (cur > 0) { MC.debtStart = cur; saveSetting('mc_debt_start', cur); } }
+  await mcSeed();
+  mcRenderSavings(); mcRenderGoals(); mcRenderTiers(); mcRenderApps(); mcCheckGuardrail();
+  if (!db) document.getElementById('mcGoals').innerHTML = '<div class="empty-state"><div class="empty-title">Database not connected</div><div>Add your Supabase key in Settings to use Mission Control.</div></div>';
+}
+
+function mcRenderSavings() {
+  const total = MC.savings.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+  document.getElementById('mcSavingsWidget').innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div><div style="font-size:11px;color:var(--text2);font-family:'Space Mono',monospace;">SAVINGS FROM DISCOUNTS AND PROGRAMS</div>
+      <div style="font-size:26px;font-weight:800;color:var(--income);">${mcMoney(total)}</div></div>
+      <div style="font-size:12px;color:var(--text2);">${MC.savings.length} entr${MC.savings.length === 1 ? 'y' : 'ies'} logged</div>
+    </div>`;
+}
+
+function mcRenderGoals() {
+  const el = document.getElementById('mcGoals');
+  el.innerHTML = MC.goals.map(g => {
+    const cur = mcGoalCurrent(g), tgt = mcGoalTarget(g), pct = mcGoalPct(g), pace = mcPace(g), days = mcDaysLeft(g.target_date);
+    const fmtV = v => g.unit === 'pts' ? Math.round(v) + ' pts' : g.unit === 'steps' ? v + ' of ' + tgt + ' steps' : g.unit === '$/mo' ? mcMoney(v) + '/mo' : mcMoney(v);
+    let extra = '';
+    if (g.key === 'debt_payoff') {
+      const monthsLeft = days != null ? Math.max(days / 30.44, 0.5) : null;
+      const need = monthsLeft ? cur / monthsLeft : null;
+      const av = mcAvalancheMonths();
+      extra = `<div style="font-size:12px;color:var(--text2);margin-top:8px;">Starting balance ${mcMoney(MC.debtStart || cur)} (read from Debt Payoff Calculator, non-mortgage).` +
+        (need != null ? ` Required to hit the date: <strong>${mcMoney(need)}/mo</strong>.` : '') +
+        (av != null ? ` Debt Avalanche on minimum payments finishes in ~${av} months${monthsLeft ? (av <= monthsLeft ? ' (on pace)' : ' (slower than your target date)') : ''}.` : '') + `</div>`;
+    }
+    if (g.key === 'personal_score') extra = `<div style="font-size:12px;color:var(--text2);margin-top:8px;">Read from Personal Credit score (${creditState.personalScore}); edit to override.</div>`;
+    if (g.key === 'business_credit') extra = `<div style="font-size:12px;color:var(--text2);margin-top:8px;">Current = approved business applications in the log below.</div>`;
+    const ms = MC.miles.filter(m => m.goal_key === g.key && g.key !== 'business_credit');
+    const msHtml = (g.key === 'business_credit' ? '' : `
+      <div style="margin-top:12px;">${ms.map(m => `
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;">
+          <input type="checkbox" ${m.done ? 'checked' : ''} onchange="mcToggleMile('${m.id}', this.checked)">
+          <span style="${m.done ? 'text-decoration:line-through;opacity:.6;' : ''}">${mcEsc(m.title)}</span>
+          <button class="btn btn-ghost" style="margin-left:auto;padding:0 8px;" onclick="mcDeleteMile('${m.id}')">✕</button>
+        </label>`).join('')}
+        <div style="display:flex;gap:6px;margin-top:6px;"><input class="settings-input" id="mcNewMile_${g.key}" placeholder="Add milestone" style="flex:1;"><button class="btn btn-ghost" onclick="mcAddMile('${g.key}')">+</button></div>
+      </div>`);
+    return `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+        <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:800;">${mcEsc(g.title)}</div>
+        <div style="display:flex;gap:6px;"><button class="btn btn-ghost" onclick="mcEditGoal('${g.id}')">Edit</button><button class="btn btn-ghost" onclick="mcDeleteGoal('${g.id}')">Delete</button></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:10px;flex-wrap:wrap;gap:6px;">
+        <span>${g.key === 'debt_payoff' ? 'Remaining ' : 'Current '}<strong>${fmtV(cur)}</strong> · Target <strong>${fmtV(tgt)}</strong></span>
+        <span style="color:var(--text2);">${g.target_date ? (days >= 0 ? days + ' days left' : Math.abs(days) + ' days past due') + ' · ' + g.target_date : 'No date set'}</span>
+      </div>
+      <div class="progress-bar" style="margin:10px 0 6px;"><div class="progress-fill" style="width:${pct.toFixed(1)}%;background:var(--accent);"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;"><span>${pct.toFixed(1)}% complete</span>${pace ? `<span style="color:${pace.color};font-weight:700;">${pace.label} (${pace.diff >= 0 ? '+' : ''}${pace.diff.toFixed(0)} pts vs. straight-line)</span>` : ''}</div>
+      ${extra}${msHtml}
+      ${g.notes ? `<div style="font-size:12px;color:var(--text2);margin-top:8px;">${mcEsc(g.notes)}</div>` : ''}
+    </div>`;
+  }).join('') + `<button class="btn btn-ghost" onclick="mcEditGoal('')">+ Add goal</button>`;
+}
+
+function mcRenderTiers() {
+  const tiers = MC.miles.filter(m => m.goal_key === 'business_credit');
+  document.getElementById('mcTiers').innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;">
+      <div style="font-weight:700;margin-bottom:8px;">Tier checklist</div>
+      ${tiers.map((m, i) => `<label style="display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;"><input type="checkbox" ${m.done ? 'checked' : ''} onchange="mcToggleMile('${m.id}', this.checked)"><span>Tier ${i + 1}: ${mcEsc(m.title)}</span></label>`).join('')}
+    </div>`;
+  document.getElementById('mcBizTotals').innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 20px;">
+      <div style="font-size:11px;color:var(--text2);font-family:'Space Mono',monospace;">TOTAL BUSINESS CREDIT SECURED</div>
+      <div style="font-size:26px;font-weight:800;color:var(--accent);">${mcMoney(mcBizApproved())}</div>
+    </div>`;
+}
+
+function mcRenderApps() {
+  const n = mcInquiries12m(), b = MC.inqBudget, over = n >= b;
+  document.getElementById('mcInquiry').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;">
+      <span>Hard inquiries, last 12 months: <strong style="color:${over ? '#ff8a5c' : 'var(--income)'};">${n} of ${b}</strong></span>
+      <span style="color:var(--text2);">Inquiry budget:</span>
+      <input class="settings-input" type="number" value="${b}" style="width:70px;" onchange="mcSetBudget(this.value)">
+      ${over ? '<span style="color:#ff8a5c;">Budget reached. Pause new applications.</span>' : ''}
+    </div>`;
+  const rows = MC.apps.slice().sort((a, b2) => (b2.applied_on || '').localeCompare(a.applied_on || ''));
+  document.getElementById('mcApps').innerHTML = rows.length ? `
+    <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:640px;">
+      <tr style="text-align:left;color:var(--text2);"><th>Date</th><th>Lender</th><th>Type</th><th>Requested</th><th>Approved</th><th>Status</th><th>Inq.</th><th></th></tr>
+      ${rows.map(a => `<tr style="border-top:1px solid var(--border);">
+        <td>${mcEsc(a.applied_on || '')}</td><td>${mcEsc(a.lender || '')}</td><td>${mcEsc(a.type)}</td>
+        <td>${mcMoney(a.requested_amount)}</td><td>${mcMoney(a.approved_amount)}</td>
+        <td><select class="settings-input" onchange="mcSetAppStatus('${a.id}', this.value)">${['pending', 'approved', 'denied'].map(s => `<option value="${s}" ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+        <td>${a.hard_inquiry ? 'yes' : 'no'}</td>
+        <td><button class="btn btn-ghost" onclick="mcEditApp('${a.id}')">Edit</button> <button class="btn btn-ghost" onclick="mcDeleteApp('${a.id}')">✕</button></td></tr>`).join('')}
+    </table>` : '<div style="color:var(--text2);font-size:13px;">No applications logged yet.</div>';
+}
+
+// ---- Guardrail ----
+function mcCheckGuardrail() {
+  const t = document.getElementById('mcAppType'), r = document.getElementById('mcAppReq'), box = document.getElementById('mcGuardrail');
+  if (!t || !box) return;
+  box.style.display = (t.value === 'personal' || (parseFloat(r.value) || 0) > 10000) ? 'block' : 'none';
+}
+
+// ---- Actions ----
+function mcCloseModal() { document.getElementById('mcModal').style.display = 'none'; }
+function mcOpenModal(html) {
+  document.getElementById('mcModalBody').innerHTML = html;
+  document.getElementById('mcModal').style.display = 'flex';
+}
+function mcField(id, label, val, type) {
+  return `<div style="margin-bottom:10px;"><label style="font-size:11px;color:var(--text2);font-family:'Space Mono',monospace;display:block;margin-bottom:4px;">${label}</label><input class="settings-input" id="${id}" type="${type || 'text'}" value="${mcEsc(val)}" style="width:100%;"></div>`;
+}
+function mcEditGoal(id) {
+  const g = MC.goals.find(x => x.id === id) || { title: '', target_value: '', current_value: '', unit: '$', target_date: '', notes: '' };
+  const auto = ['business_credit', 'debt_payoff', 'acquire_business'].includes(g.key);
+  mcOpenModal(`<div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:14px;">${id ? 'Edit goal' : 'New goal'}</div>
+    ${mcField('mcgTitle', 'TITLE', g.title)}
+    ${mcField('mcgTarget', 'TARGET', g.target_value, 'number')}
+    ${auto ? '<div style="font-size:12px;color:var(--text2);margin-bottom:10px;">Current value is calculated automatically for this goal.</div>' : mcField('mcgCurrent', 'CURRENT', g.current_value, 'number')}
+    ${mcField('mcgUnit', 'UNIT ($, pts, $/mo, steps)', g.unit)}
+    ${mcField('mcgDate', 'TARGET DATE', g.target_date, 'date')}
+    ${mcField('mcgNotes', 'NOTES', g.notes)}
+    <div style="display:flex;gap:10px;margin-top:8px;"><button class="btn btn-primary" style="flex:1;" onclick="mcSaveGoal('${id}')">Save</button><button class="btn btn-ghost" onclick="mcCloseModal()">Cancel</button></div>`);
+}
+async function mcSaveGoal(id) {
+  const v = i => { const e = document.getElementById(i); return e ? e.value : null; };
+  const row = { title: v('mcgTitle').trim(), target_value: parseFloat(v('mcgTarget')) || 0, unit: v('mcgUnit') || '$', target_date: v('mcgDate') || null, notes: v('mcgNotes') };
+  if (!row.title) { showToast('Title required', 'error'); return; }
+  const cur = v('mcgCurrent'); if (cur !== null) row.current_value = parseFloat(cur) || 0;
+  if (id) await mcUpdate('goals', id, row);
+  else { row.key = 'custom_' + Date.now(); row.current_value = row.current_value || 0; await mcInsert('goals', row); }
+  mcCloseModal(); renderMissionControl();
+}
+async function mcDeleteGoal(id) {
+  if (!confirm('Delete this goal and its milestones?')) return;
+  const g = MC.goals.find(x => x.id === id);
+  if (g) for (const m of MC.miles.filter(m => m.goal_key === g.key)) await mcRemove('goal_milestones', m.id);
+  await mcRemove('goals', id); renderMissionControl();
+}
+async function mcToggleMile(id, done) {
+  await mcUpdate('goal_milestones', id, { done, done_at: done ? new Date().toISOString() : null });
+  renderMissionControl();
+}
+async function mcAddMile(key) {
+  const i = document.getElementById('mcNewMile_' + key);
+  if (!i || !i.value.trim()) return;
+  await mcInsert('goal_milestones', { goal_key: key, title: i.value.trim() });
+  renderMissionControl();
+}
+async function mcDeleteMile(id) { await mcRemove('goal_milestones', id); renderMissionControl(); }
+async function mcSetBudget(v) { await saveSetting('mc_inquiry_budget', parseInt(v) || 6); renderMissionControl(); }
+
+async function mcSaveApplication() {
+  const v = id => document.getElementById(id).value;
+  const type = v('mcAppType'), req = parseFloat(v('mcAppReq')) || 0;
+  if (!v('mcAppLender').trim()) { showToast('Lender required', 'error'); return; }
+  if ((type === 'personal' || req > 10000) &&
+      !confirm('SPS loan modification in progress. New credit applications and new debt can affect underwriting. Confirm with your SPS contact before applying.\n\nLog this application anyway?')) return;
+  const row = { applied_on: v('mcAppDate') || mcToday(), lender: v('mcAppLender').trim(), type, requested_amount: req,
+    approved_amount: parseFloat(v('mcAppApproved')) || 0, status: v('mcAppStatus'), hard_inquiry: document.getElementById('mcAppInq').checked, notes: v('mcAppNotes') };
+  if (await mcInsert('credit_applications', row)) {
+    ['mcAppLender', 'mcAppReq', 'mcAppApproved', 'mcAppNotes'].forEach(i => document.getElementById(i).value = '');
+    showToast('Application logged', 'success');
+    renderMissionControl();
+  }
+}
+async function mcSetAppStatus(id, status) { await mcUpdate('credit_applications', id, { status }); renderMissionControl(); }
+async function mcDeleteApp(id) { if (!confirm('Delete this application entry?')) return; await mcRemove('credit_applications', id); renderMissionControl(); }
+function mcEditApp(id) {
+  const a = MC.apps.find(x => x.id === id); if (!a) return;
+  mcOpenModal(`<div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:14px;">Edit application</div>
+    ${mcField('mcaDate', 'DATE', a.applied_on, 'date')}${mcField('mcaLender', 'LENDER', a.lender)}
+    ${mcField('mcaReq', 'REQUESTED $', a.requested_amount, 'number')}${mcField('mcaApp', 'APPROVED $', a.approved_amount, 'number')}
+    ${mcField('mcaNotes', 'NOTES', a.notes)}
+    <div style="display:flex;gap:10px;margin-top:8px;"><button class="btn btn-primary" style="flex:1;" onclick="mcSaveAppEdit('${id}')">Save</button><button class="btn btn-ghost" onclick="mcCloseModal()">Cancel</button></div>`);
+}
+async function mcSaveAppEdit(id) {
+  const v = i => document.getElementById(i).value;
+  await mcUpdate('credit_applications', id, { applied_on: v('mcaDate') || null, lender: v('mcaLender'), requested_amount: parseFloat(v('mcaReq')) || 0, approved_amount: parseFloat(v('mcaApp')) || 0, notes: v('mcaNotes') });
+  mcCloseModal(); renderMissionControl();
+}
+
+// ---- Weekly AI check-in ----
+async function mcWeeklyCheckin() {
+  const box = document.getElementById('mcCheckin');
+  box.style.display = 'block';
+  box.innerHTML = '<div style="padding:16px;color:var(--text2);">Thinking...</div>';
+  const cutoff = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const recent = ((appState && appState.transactions) || []).filter(t => (t.date || '') >= cutoff);
+  const inc = recent.filter(t => t.type === 'credit').reduce((s, t) => s + t.amount, 0);
+  const exp = recent.filter(t => t.type !== 'credit').reduce((s, t) => s + t.amount, 0);
+  const summary = MC.goals.map(g => {
+    const p = mcPace(g);
+    return `${g.title}: current ${mcGoalCurrent(g)} vs target ${mcGoalTarget(g)} ${g.unit || ''}, due ${g.target_date || 'n/a'}, ${mcGoalPct(g).toFixed(0)}% done` + (p ? `, ${p.label.toLowerCase()}` : '');
+  }).join('\n');
+  const system = 'You are a plain-English weekly money coach for a small-business owner. Give 4 to 6 short bullet points for "this week" based only on the numbers provided: what is on track, what is behind, and one or two concrete non-product actions (for example pay-down order, which goal needs attention, an inquiry-budget reminder). Never recommend a specific loan, card, lender or purchase. Never promise returns or approvals. Note that an SPS loan modification is in progress so new credit and new debt should be confirmed with the SPS contact first. End with the exact line: Not financial advice.';
+  const user = `GOALS\n${summary}\n\nLAST 30 DAYS: income ${mcMoney(inc)}, spending ${mcMoney(exp)}, net ${mcMoney(inc - exp)}.\nHard inquiries last 12 months: ${mcInquiries12m()} of ${MC.inqBudget} budget.`;
+  try {
+    const r = await fetch(KJ_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ max_tokens: 700, system, messages: [{ role: 'user', content: user }] }) });
+    const data = await r.json();
+    let text = (data.content && data.content[0] && data.content[0].text) || 'Could not get a response. Please try again.';
+    if (!/Not financial advice\.\s*$/.test(text)) text += '\n\nNot financial advice.';
+    box.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;font-size:14px;line-height:1.6;"><div style="font-weight:700;margin-bottom:8px;">This week</div>${mcEsc(text).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</div>`;
+  } catch (e) {
+    box.innerHTML = '<div style="padding:16px;color:#ff8a5c;">Check-in failed. Check your connection and try again. Not financial advice.</div>';
+  }
 }
 
 </script>
