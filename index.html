@@ -2209,9 +2209,18 @@
 
     <div class="nav-section">
       <div class="nav-label">Goals</div>
+      <div class="nav-item" onclick="showPage('goal-interview')">
+        <span class="icon">🧭</span> Goal Interview
+      </div>
       <div class="nav-item" onclick="showPage('mission-control')">
         <span class="icon">🚀</span> Mission Control
         <span class="nav-badge" style="background:linear-gradient(135deg,#f5c842,#e6a817);color:#000;">NEW</span>
+      </div>
+      <div class="nav-item" onclick="showPage('opportunity-finder')">
+        <span class="icon">🔎</span> Opportunity Finder
+      </div>
+      <div class="nav-item" onclick="showPage('deployment-planner')">
+        <span class="icon">🧮</span> Deployment Planner
       </div>
     </div>
 
@@ -3225,6 +3234,63 @@
       <div id="mcModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
         <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:420px;max-width:92vw;max-height:90vh;overflow:auto;" id="mcModalBody"></div>
       </div>
+    </div>
+
+    <!-- ============ OPPORTUNITY FINDER ============ -->
+    <div class="page" id="page-opportunity-finder">
+      <div class="topbar">
+        <div class="page-title">Opportunity <span>Finder</span></div>
+        <div class="topbar-right"><button class="btn btn-primary" onclick="ofEdit('')">+ Add</button></div>
+      </div>
+      <div style="background:rgba(245,200,66,0.1);border:1px solid #e6a817;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;">Rules change. Confirm eligibility with each agency. Ask and bring ID for discounts.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+        <select class="settings-input" id="ofStatusF" onchange="ofRender()"><option value="">All statuses</option><option value="to_check">To check</option><option value="applied">Applied</option><option value="not_eligible">Not eligible</option><option value="won">Won</option></select>
+        <select class="settings-input" id="ofKindF" onchange="ofRender()"><option value="">All kinds</option><option value="loan">Loan</option><option value="grant">Grant</option><option value="program">Program</option><option value="discount">Discount</option><option value="tax">Tax</option></select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="ofAgeToggle" onchange="ofRender()"> Eligible for me today</label>
+        <span id="ofAgeInfo" style="font-size:12px;color:var(--text2);"></span>
+      </div>
+      <div id="ofTable" style="overflow-x:auto;"></div>
+
+      <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin:28px 0 12px;">Savings Tracker</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
+          <input class="settings-input" id="ofSvMonth" type="month">
+          <input class="settings-input" id="ofSvItem" placeholder="Item (e.g. Ross senior day)">
+          <input class="settings-input" id="ofSvAmt" type="number" step="0.01" placeholder="Dollars saved">
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="ofAddSaving()">Log savings</button>
+      </div>
+      <div id="ofSavings"></div>
+    </div>
+
+    <!-- ============ DEPLOYMENT PLANNER ============ -->
+    <div class="page" id="page-deployment-planner">
+      <div class="topbar"><div class="page-title">Credit Deployment <span>Planner</span></div></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+          <input class="settings-input" id="dpName" placeholder="Plan name">
+          <input class="settings-input" id="dpLine" type="number" placeholder="Credit line amount $" oninput="dpCalc()">
+          <input class="settings-input" id="dpApr" type="number" step="0.01" placeholder="APR %" oninput="dpCalc()">
+          <input class="settings-input" id="dpPromo" type="date" title="Promo end date" oninput="dpCalc()">
+          <input class="settings-input" id="dpDesc" placeholder="Purchase description">
+          <input class="settings-input" id="dpRet" type="number" placeholder="Expected monthly return $" oninput="dpCalc()">
+          <input class="settings-input" id="dpMonths" type="number" placeholder="Months to repay" oninput="dpCalc()">
+          <input class="settings-input" id="dpFcf" type="number" placeholder="Free cash flow / mo (override)" oninput="dpCalc()">
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;"><button class="btn btn-primary" onclick="dpSave()">Save plan</button><button class="btn btn-ghost" onclick="dpClear()">Clear</button></div>
+      </div>
+      <div id="dpResult" style="margin-bottom:16px;"></div>
+      <div id="dpPlans"></div>
+    </div>
+
+    <!-- ============ GOAL INTERVIEW ============ -->
+    <div class="page" id="page-goal-interview">
+      <div class="topbar"><div class="page-title">Goal <span>Interview</span></div></div>
+      <div id="giBody"></div>
+    </div>
+
+    <div id="p2Modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:460px;max-width:92vw;max-height:90vh;overflow:auto;" id="p2ModalBody"></div>
     </div>
 
     <!-- ============ TAX TRACKER ============ -->
@@ -7563,6 +7629,9 @@ function showPage(name) {
   if (name === 'debtcalc') setTimeout(function() { renderDebtCalcRows(); updateDebtCalc(); }, 50);
   if (name === 'goals') setTimeout(renderGoals, 50);
   if (name === 'mission-control') setTimeout(renderMissionControl, 50);
+  if (name === 'opportunity-finder') setTimeout(renderOpportunityFinder, 50);
+  if (name === 'deployment-planner') setTimeout(renderDeploymentPlanner, 50);
+  if (name === 'goal-interview') setTimeout(renderGoalInterview, 50);
   if (name === 'taxtracker') setTimeout(renderTaxTracker, 50);
   if (name === 'forecast') setTimeout(renderForecast, 50);
   if (name === 'documents') setTimeout(renderDocLib, 50);
@@ -11326,6 +11395,257 @@ async function mcWeeklyCheckin() {
   } catch (e) {
     box.innerHTML = '<div style="padding:16px;color:#ff8a5c;">Check-in failed. Check your connection and try again. Not financial advice.</div>';
   }
+}
+
+
+// =============================================
+// PHASE 2 — OPPORTUNITY FINDER / DEPLOYMENT PLANNER / GOAL INTERVIEW
+// =============================================
+const OF = { rows: [], savings: [], birthday: null };
+const OF_VERIFIED = '2026-12-25';
+
+function p2Open(html) { document.getElementById('p2ModalBody').innerHTML = html; document.getElementById('p2Modal').style.display = 'flex'; }
+function p2Close() { document.getElementById('p2Modal').style.display = 'none'; }
+function p2Age() {
+  if (!OF.birthday) return null;
+  const b = new Date(OF.birthday + 'T00:00:00'), n = new Date();
+  let a = n.getFullYear() - b.getFullYear();
+  if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--;
+  return a;
+}
+
+// kind: discount|program|tax|loan|grant
+const OF_SEED = [
+  // LOANS / GRANTS
+  ['SBA 7(a) acquisition loan', 'loan', 'Loans/Grants', 'https://www.sba.gov/funding-programs/loans/7a-loans', 'Combined 7(a)+504 cap now $10M', 'About 10% equity injection, 1.25:1 debt service coverage, personal guarantee at 20%+ ownership. Verify with a lender.', null, false, null],
+  ['SBA 504 loan', 'loan', 'Loans/Grants', 'https://www.sba.gov/funding-programs/loans/504-loans', 'Equipment / real estate', 'Fixed-asset financing. Verify terms with a certified development company.', null, false, null],
+  ['SBA Microloan', 'loan', 'Loans/Grants', 'https://www.sba.gov/funding-programs/loans/microloans', 'Up to $50K', 'Offered through nonprofit intermediaries.', null, false, null],
+  ['Long Beach Microenterprise Loan Program and Grow Long Beach Fund', 'loan', 'Loans/Grants', 'https://www.longbeach.gov/bizdev', '', 'BizCare 562.570.4BIZ.', null, false, '562.570.4BIZ'],
+  ['Level Up LB grant', 'grant', 'Loans/Grants', '', '', 'Needs a physical non-home location and 3+ years in business. Likely NOT eligible for the home daycare.', null, false, null],
+  ['California Grants Portal', 'grant', 'Loans/Grants', 'https://www.grants.ca.gov', '', 'grants.ca.gov. CalOSBA has no general small-business grants; mostly advising and loans.', null, false, null],
+  // DAYCARE
+  ['CACFP family child care reimbursement', 'program', 'Daycare', '', '2026-27 federal rates: Tier I $1.74 breakfast / $3.31 lunch-supper / $0.98 snack; Tier II $0.62 / $1.99 / $0.27', 'Through a California sponsor. Tier depends on location and income.', null, true, null],
+  ['CA Cost of Care Plus', 'program', 'Daycare', '', '$186 per child per month (LA region)', 'Via a home education network, for subsidized children.', null, false, null],
+  // FREE HELP
+  ['SBDC and SCORE counseling', 'program', 'Free help', '', 'Free', 'Free business counseling.', null, false, null],
+  ['Free D-U-N-S number', 'program', 'Free help', 'https://www.dnb.com/duns.html', 'Free', 'Needed for business credit file and some grants.', null, false, null],
+  ['SAM.gov registration', 'program', 'Free help', 'https://sam.gov', 'Free', 'Required for federal contracts and some grants.', null, false, null],
+  ['annualcreditreport.com', 'program', 'Free help', 'https://www.annualcreditreport.com', 'Free weekly reports', 'Free credit reports weekly from all three bureaus.', null, false, null],
+  // 55+ / SENIOR
+  ['AARP membership', 'program', 'Senior', 'https://www.aarp.org', 'About $16/yr', 'Age 50. Free second household membership.', 50, false, null],
+  ['AARP Foundation Tax-Aide', 'program', 'Senior', 'https://www.aarpfoundation.org/taxaide', 'Free tax prep', 'Age 50. Likely out of scope for a small business with employees; use a CPA.', 50, false, null],
+  ['Long Beach Older Adult Program', 'program', 'Senior', 'https://www.longbeach.gov', 'Free programs; free lunch most days at some sites; food distribution', 'Age 50. Six senior centers.', 50, false, '562.570.3150'],
+  ['Long Beach Healthy Aging Center', 'program', 'Senior', 'https://www.longbeach.gov/healthyaging', '', 'Age 50.', 50, false, '562.570.3529'],
+  ['CSULB Center for Successful Aging classes', 'program', 'Senior', '', 'Non-credit classes', 'Age 50.', 50, false, null],
+  ["Homeowners' Property Tax Exemption", 'tax', 'Senior', '', '$7,000 exemption', 'Any age. County assessor. Check that it is on file.', null, false, null],
+  ['Prop 19 base-year transfer', 'tax', 'Senior', '', 'Property tax base transfer', 'Age 55. Form BOE-19-B at the county assessor. Within 3 years of replacement purchase; up to 3 times; only if selling and buying another primary residence.', 55, false, null],
+  ['Property Tax Postponement', 'tax', 'Senior', '', 'Deferral', 'Age 62. State Controller. Creates a lien; a deferral, not forgiveness.', 62, false, null],
+  ['CARE / FERA utility discounts', 'discount', 'Senior', '', 'FERA about 18% off electric', 'Income-based. Call your utility.', null, true, null],
+  ['LB Older Adult Shallow Subsidy', 'program', 'Senior', '', '', 'Low-income older renters. Confirm age and income rules with the City.', null, true, null],
+  ['Goodwill senior day', 'discount', 'Senior', '', '15-25% off', 'Age 55.', 55, false, null],
+  ['Ross Tuesdays', 'discount', 'Senior', '', '10% off', 'Age 55.', 55, false, null],
+  ['Walgreens Senior Day', 'discount', 'Senior', '', 'Up to 20% off', 'Age 55. First Tuesday of the month. Needs a MyWalgreens account.', 55, false, null],
+  ['Albertsons senior discount', 'discount', 'Senior', '', '10% off', 'Age 55. One day a month.', 55, false, null],
+  ['Michaels senior discount', 'discount', 'Senior', '', '10% off', 'Age 55.', 55, false, null],
+  ['Pep Boys senior discount', 'discount', 'Senior', '', '10% off', 'Age 55.', 55, false, null],
+  ['Jack in the Box senior discount', 'discount', 'Senior', '', '20% off', 'Age 55.', 55, false, null],
+  ['IHOP 55+ menu', 'discount', 'Senior', '', '55+ menu', 'Age 55.', 55, false, null],
+  ["Denny's with AARP", 'discount', 'Senior', '', '15% off', 'Needs an AARP membership.', 50, false, null],
+  ['T-Mobile 55+ plans', 'discount', 'Senior', '', 'Two lines from $60', 'Age 55.', 55, false, null],
+  ['Cinemark senior tickets', 'discount', 'Senior', '', 'Reduced ticket price', 'Confirm the age cutoff at your theater.', null, false, null],
+  ['AMC senior tickets', 'discount', 'Senior', '', 'Reduced ticket price', 'Age 60.', 60, false, null]
+];
+
+async function ofSeed() {
+  if (!db || OF.rows.length) return;
+  const rows = OF_SEED.map(s => ({ name: s[0], kind: s[1], category: s[2], url: s[3], amount_text: s[4], eligibility_notes: s[5], age_min: s[6], income_based: s[7], phone: s[8], status: 'to_check', last_verified: OF_VERIFIED }));
+  try { const { error } = await db.from('opportunities').insert(rows); if (error) console.warn('seed', error.message); } catch (e) { console.warn(e.message); }
+  OF.rows = await mcRows('opportunities', 'created_at');
+}
+
+async function renderOpportunityFinder() {
+  const [rows, sv, bd] = await Promise.all([mcRows('opportunities', 'created_at'), mcRows('savings_log', 'month'), loadSetting('birthday', null)]);
+  OF.rows = rows; OF.savings = sv; OF.birthday = bd;
+  await ofSeed();
+  ofRender(); ofRenderSavings();
+}
+
+function ofRender() {
+  const sf = document.getElementById('ofStatusF').value, kf = document.getElementById('ofKindF').value, elig = document.getElementById('ofAgeToggle').checked;
+  const age = p2Age();
+  document.getElementById('ofAgeInfo').textContent = age == null ? 'Save your birthday in Goal Interview (step 11) to use this filter.' : 'Age ' + age;
+  let rows = OF.rows.filter(r => (!sf || r.status === sf) && (!kf || r.kind === kf));
+  if (elig && age != null) rows = rows.filter(r => r.age_min == null || r.age_min <= age);
+  document.getElementById('ofTable').innerHTML = rows.length ? `
+    <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:900px;">
+      <tr style="text-align:left;color:var(--text2);"><th>Name</th><th>Kind</th><th>Amount</th><th>Eligibility notes</th><th>Age</th><th>Status</th><th>Deadline</th><th>Verified</th><th></th></tr>
+      ${rows.map(r => `<tr style="border-top:1px solid var(--border);vertical-align:top;">
+        <td><strong>${r.url ? `<a href="${mcEsc(r.url)}" target="_blank" rel="noopener" style="color:var(--accent);">${mcEsc(r.name)}</a>` : mcEsc(r.name)}</strong>${r.phone ? `<div style="font-size:11px;color:var(--text2);">${mcEsc(r.phone)}</div>` : ''}${r.income_based ? '<div style="font-size:11px;color:var(--text2);">income-based</div>' : ''}</td>
+        <td>${mcEsc(r.kind || '')}</td><td>${mcEsc(r.amount_text || '')}</td><td style="max-width:280px;">${mcEsc(r.eligibility_notes || '')}</td>
+        <td>${r.age_min != null ? r.age_min + '+' : ''}</td>
+        <td><select class="settings-input" onchange="ofSetStatus('${r.id}', this.value)">${['to_check', 'applied', 'not_eligible', 'won'].map(s => `<option value="${s}" ${r.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}</select></td>
+        <td><input class="settings-input" type="date" value="${mcEsc(r.deadline || '')}" onchange="ofSetDeadline('${r.id}', this.value)"></td>
+        <td>${mcEsc(r.last_verified || '')}</td>
+        <td style="white-space:nowrap;"><button class="btn btn-ghost" onclick="ofEdit('${r.id}')">Edit</button> <button class="btn btn-ghost" onclick="ofDelete('${r.id}')">✕</button></td></tr>`).join('')}
+    </table>` : '<div style="color:var(--text2);font-size:13px;">Nothing matches these filters.</div>';
+}
+async function ofSetStatus(id, status) { await mcUpdate('opportunities', id, { status }); const r = OF.rows.find(x => x.id === id); if (r) r.status = status; }
+async function ofSetDeadline(id, d) { await mcUpdate('opportunities', id, { deadline: d || null }); const r = OF.rows.find(x => x.id === id); if (r) r.deadline = d || null; }
+async function ofDelete(id) { if (!confirm('Delete this opportunity?')) return; await mcRemove('opportunities', id); renderOpportunityFinder(); }
+function ofEdit(id) {
+  const r = OF.rows.find(x => x.id === id) || { name: '', kind: 'program', amount_text: '', eligibility_notes: '', url: '', phone: '', age_min: '', deadline: '' };
+  const f = (i, l, v, t) => `<div style="margin-bottom:10px;"><label style="font-size:11px;color:var(--text2);font-family:'Space Mono',monospace;display:block;margin-bottom:4px;">${l}</label><input class="settings-input" id="${i}" type="${t || 'text'}" value="${mcEsc(v == null ? '' : v)}" style="width:100%;"></div>`;
+  p2Open(`<div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;margin-bottom:14px;">${id ? 'Edit' : 'Add'} opportunity</div>
+    ${f('ofeName', 'NAME', r.name)}
+    <div style="margin-bottom:10px;"><label style="font-size:11px;color:var(--text2);font-family:'Space Mono',monospace;display:block;margin-bottom:4px;">KIND</label><select class="settings-input" id="ofeKind" style="width:100%;">${['discount', 'program', 'tax', 'loan', 'grant'].map(k => `<option ${r.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+    ${f('ofeAmt', 'AMOUNT', r.amount_text)}${f('ofeNotes', 'ELIGIBILITY NOTES', r.eligibility_notes)}${f('ofeUrl', 'URL', r.url)}${f('ofePhone', 'PHONE', r.phone)}${f('ofeAge', 'MINIMUM AGE', r.age_min, 'number')}${f('ofeDead', 'DEADLINE', r.deadline, 'date')}
+    <div style="display:flex;gap:10px;margin-top:8px;"><button class="btn btn-primary" style="flex:1;" onclick="ofSave('${id}')">Save</button><button class="btn btn-ghost" onclick="p2Close()">Cancel</button></div>`);
+}
+async function ofSave(id) {
+  const v = i => document.getElementById(i).value;
+  const row = { name: v('ofeName').trim(), kind: v('ofeKind'), amount_text: v('ofeAmt'), eligibility_notes: v('ofeNotes'), url: v('ofeUrl'), phone: v('ofePhone'), age_min: v('ofeAge') === '' ? null : parseInt(v('ofeAge')), deadline: v('ofeDead') || null, last_verified: mcToday() };
+  if (!row.name) { showToast('Name required', 'error'); return; }
+  if (id) await mcUpdate('opportunities', id, row); else await mcInsert('opportunities', Object.assign({ status: 'to_check', category: 'Custom' }, row));
+  p2Close(); renderOpportunityFinder();
+}
+function ofRenderSavings() {
+  const total = OF.savings.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
+  const rows = OF.savings.slice().sort((a, b) => (b.month || '').localeCompare(a.month || ''));
+  document.getElementById('ofSavings').innerHTML = `<div style="font-size:15px;margin-bottom:8px;">Running total: <strong style="color:var(--income);">${mcMoney(total)}</strong> <span style="font-size:12px;color:var(--text2);">(feeds Mission Control)</span></div>` +
+    (rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:13px;"><tr style="text-align:left;color:var(--text2);"><th>Month</th><th>Item</th><th>Saved</th><th></th></tr>${rows.map(r => `<tr style="border-top:1px solid var(--border);"><td>${mcEsc((r.month || '').slice(0, 7))}</td><td>${mcEsc(r.item || '')}</td><td>${mcMoney(r.amount)}</td><td><button class="btn btn-ghost" onclick="ofDelSaving('${r.id}')">✕</button></td></tr>`).join('')}</table>` : '<div style="color:var(--text2);font-size:13px;">No savings logged yet.</div>');
+}
+async function ofAddSaving() {
+  const m = document.getElementById('ofSvMonth').value, item = document.getElementById('ofSvItem').value.trim(), amt = parseFloat(document.getElementById('ofSvAmt').value);
+  if (!item || !(amt > 0)) { showToast('Add an item and a dollar amount', 'error'); return; }
+  const month = (m || mcToday().slice(0, 7)) + '-01';
+  if (await mcInsert('savings_log', { month, item, amount: amt })) { document.getElementById('ofSvItem').value = ''; document.getElementById('ofSvAmt').value = ''; renderOpportunityFinder(); }
+}
+async function ofDelSaving(id) { await mcRemove('savings_log', id); renderOpportunityFinder(); }
+
+// ---- Deployment Planner ----
+const DP = { plans: [] };
+function dpPayment(L, apr, n) {
+  const r = apr / 1200;
+  if (n <= 0) return L;
+  return r === 0 ? L / n : L * r / (1 - Math.pow(1 + r, -n));
+}
+function dpCompute(v) {
+  const L = v.line, apr = v.apr, n = Math.round(v.months), ret = v.ret;
+  if (!(L > 0) || !(n > 0)) return null;
+  const pay = dpPayment(L, apr, n), r = apr / 1200;
+  const totalInterest = Math.max(0, pay * n - L);
+  let bal = L, cumInt = 0, breakEven = null;
+  for (let m = 1; m <= Math.max(n, 1) + 120; m++) {
+    if (m <= n) { const i = bal * r; cumInt += i; bal -= (pay - i); }
+    if (breakEven == null && ret * m >= L + cumInt) breakEven = m;
+  }
+  const fcf = v.fcf != null ? v.fcf : mcAvgCashFlow();
+  const passes = fcf != null ? fcf >= pay : null;
+  const payoff = new Date(); payoff.setMonth(payoff.getMonth() + n);
+  const afterPromo = v.promo ? payoff > new Date(v.promo + 'T00:00:00') : false;
+  return { pay, totalInterest, breakEven, fcf, passes, payoff, afterPromo, net: ret - pay };
+}
+function dpVals() {
+  const g = i => document.getElementById(i).value;
+  return { name: g('dpName'), line: parseFloat(g('dpLine')) || 0, apr: parseFloat(g('dpApr')) || 0, promo: g('dpPromo') || null, desc: g('dpDesc'), ret: parseFloat(g('dpRet')) || 0, months: parseInt(g('dpMonths')) || 0, fcf: g('dpFcf') === '' ? null : parseFloat(g('dpFcf')) };
+}
+function dpCalc() {
+  const v = dpVals(), c = dpCompute(v), el = document.getElementById('dpResult');
+  if (!c) { el.innerHTML = '<div style="color:var(--text2);font-size:13px;">Enter a credit line amount and months to repay.</div>'; return; }
+  const gate = c.passes == null ? '<div style="padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--border);">No cash-flow data. Import statements or enter free cash flow per month above.</div>'
+    : c.passes ? `<div style="padding:14px;border-radius:12px;background:rgba(40,200,120,0.15);border:1px solid #28c878;color:#6ee7a8;font-weight:800;">PASSES: worst-case payment ${mcMoney(c.pay)}/mo fits inside free cash flow of ${mcMoney(c.fcf)}/mo.</div>`
+    : `<div style="padding:14px;border-radius:12px;background:rgba(255,80,80,0.15);border:1px solid #ff5050;color:#ff9b9b;font-weight:800;">FAILS STRESS TEST: with $0 return the payment of ${mcMoney(c.pay)}/mo is more than free cash flow of ${mcMoney(c.fcf)}/mo.</div>`;
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px;">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--text2);">MONTHLY PAYMENT</div><div style="font-size:20px;font-weight:800;">${mcMoney(c.pay)}</div></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--text2);">TOTAL INTEREST</div><div style="font-size:20px;font-weight:800;">${mcMoney(c.totalInterest)}</div></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--text2);">BREAK-EVEN MONTH</div><div style="font-size:20px;font-weight:800;">${c.breakEven != null ? 'Month ' + c.breakEven : 'Not reached'}</div></div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--text2);">MONTHLY NET AT EXPECTED RETURN</div><div style="font-size:20px;font-weight:800;color:${c.net >= 0 ? 'var(--income)' : '#ff8a5c'};">${(c.net < 0 ? '-' : '') + mcMoney(Math.abs(c.net))}</div></div>
+    </div>
+    ${gate}
+    ${c.afterPromo ? `<div style="margin-top:10px;padding:12px;border-radius:10px;border:1px solid #e6a817;background:rgba(245,200,66,0.1);font-size:13px;">Warning: payoff date (${c.payoff.toISOString().slice(0, 10)}) is after the promo end date (${v.promo}). Any balance left then may accrue interest at the standard rate.</div>` : ''}
+    <div style="margin-top:10px;font-size:12px;color:var(--text2);">Worst case assumes the purchase returns $0. This tool never recommends a loan, card, lender or purchase. Not financial advice.</div>`;
+}
+async function renderDeploymentPlanner() { DP.plans = await mcRows('deployment_plans', 'created_at'); dpRenderPlans(); dpCalc(); }
+function dpRenderPlans() {
+  document.getElementById('dpPlans').innerHTML = DP.plans.length ? `<div style="font-weight:700;margin-bottom:8px;">Saved plans</div>` + DP.plans.map(p => `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div><strong>${mcEsc(p.name || 'Untitled')}</strong> <span style="font-size:12px;color:var(--text2);">${mcMoney(p.credit_line_amount)} at ${p.apr}% for ${p.months} mo. ${mcEsc(p.purchase_desc || '')}</span></div>
+      <div><button class="btn btn-ghost" onclick="dpLoad('${p.id}')">Load</button> <button class="btn btn-ghost" onclick="dpDelete('${p.id}')">✕</button></div></div>`).join('') : '';
+}
+function dpLoad(id) {
+  const p = DP.plans.find(x => x.id === id); if (!p) return;
+  const s = (i, v) => document.getElementById(i).value = v == null ? '' : v;
+  s('dpName', p.name); s('dpLine', p.credit_line_amount); s('dpApr', p.apr); s('dpPromo', p.promo_end); s('dpDesc', p.purchase_desc); s('dpRet', p.expected_monthly_return); s('dpMonths', p.months);
+  DP.editId = id; dpCalc();
+}
+function dpClear() { ['dpName', 'dpLine', 'dpApr', 'dpPromo', 'dpDesc', 'dpRet', 'dpMonths', 'dpFcf'].forEach(i => document.getElementById(i).value = ''); DP.editId = null; dpCalc(); }
+async function dpSave() {
+  const v = dpVals(), c = dpCompute(v);
+  if (!v.name.trim() || !c) { showToast('Add a name, credit line and months', 'error'); return; }
+  const row = { name: v.name.trim(), credit_line_amount: v.line, apr: v.apr, promo_end: v.promo, purchase_desc: v.desc, expected_monthly_return: v.ret, months: v.months, status: c.passes == null ? 'unknown' : c.passes ? 'passes' : 'fails' };
+  if (DP.editId) await mcUpdate('deployment_plans', DP.editId, row); else await mcInsert('deployment_plans', row);
+  DP.editId = null; showToast('Plan saved', 'success'); renderDeploymentPlanner();
+}
+async function dpDelete(id) { if (!confirm('Delete this plan?')) return; await mcRemove('deployment_plans', id); renderDeploymentPlanner(); }
+
+// ---- Goal Interview ----
+const GI_QS = [
+  { t: 'Where is your credit and income today?', f: [['score', 'Credit score range (e.g. 660-700)', 'text'], ['income', 'Monthly income ($)', 'number']] },
+  { t: 'Tell me about DevelopingRiches Inc.', f: [['bizAge', 'Business age (years)', 'number'], ['bizRev', 'Annual revenue ($)', 'number']] },
+  { t: 'The roughly $50K of debt', f: [['debtDetail', 'Lender / balance / APR (one per line)', 'textarea']] },
+  { t: 'Monthly cash available', f: [['goalCash', 'Cash per month for goals ($)', 'number'], ['saveCash', 'Cash per month for savings ($)', 'number']] },
+  { t: 'SPS modification', f: [['spsDate', 'Decision date', 'date'], ['spsContact', 'SPS contact (name / phone)', 'text']] },
+  { t: 'The business you want to buy', f: [['buyIndustry', 'Industry', 'text'], ['buyPrice', 'Price range ($)', 'text'], ['buyHours', 'Hours per week you would work', 'number']] },
+  { t: 'Style of business', f: [['remote', 'Remote or local?', 'text'], ['style', 'Cash flow or growth?', 'text']] },
+  { t: 'Risk', f: [['maxLoss', 'Loss you can absorb without hurting your family ($)', 'number']] },
+  { t: 'Your best year', f: [['bestYear', 'Dollar target by 12/31/2027 ($)', 'number']] },
+  { t: 'Learning', f: [['learnFirst', 'What do you want to learn first?', 'text']] },
+  { t: 'Your birthday', f: [['birthday', 'Birthday (drives the 50+/55+/60+/62+/65+ filter)', 'date']] }
+];
+const GI = { step: 0, answers: {}, id: null, done: false };
+async function renderGoalInterview() {
+  const rows = await mcRows('goal_interview', 'created_at');
+  if (rows.length) { GI.id = rows[0].id; GI.answers = rows[0].answers || {}; }
+  const bd = await loadSetting('birthday', null); if (bd) GI.answers.birthday = bd;
+  GI.step = 0; GI.done = false; giRender();
+}
+function giRender() {
+  const el = document.getElementById('giBody');
+  if (GI.done) {
+    el.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:640px;">
+      <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:10px;">Interview saved</div>
+      <div style="font-size:14px;line-height:1.6;color:var(--text2);margin-bottom:16px;">Want me to update your goals in Mission Control from these answers? This sets your current credit score (if you gave a number), the monthly credit-income target (best-year target divided by 12), and adds your buy-box notes and SPS decision date to the matching goals. Nothing is deleted.</div>
+      <div style="display:flex;gap:10px;"><button class="btn btn-primary" onclick="giApply()">Update my goals</button><button class="btn btn-ghost" onclick="showPage('mission-control')">Not now</button></div></div>`;
+    return;
+  }
+  const q = GI_QS[GI.step];
+  el.innerHTML = `<div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:640px;">
+    <div style="font-size:11px;color:var(--text2);font-family:'Space Mono',monospace;margin-bottom:6px;">QUESTION ${GI.step + 1} OF ${GI_QS.length}</div>
+    <div class="progress-bar" style="margin-bottom:16px;"><div class="progress-fill" style="width:${(GI.step) / GI_QS.length * 100}%;background:var(--accent);"></div></div>
+    <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:14px;">${mcEsc(q.t)}</div>
+    ${q.f.map(f => `<div style="margin-bottom:12px;"><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px;">${mcEsc(f[1])}</label>${f[2] === 'textarea' ? `<textarea class="settings-input" id="gi_${f[0]}" rows="4" style="width:100%;">${mcEsc(GI.answers[f[0]] || '')}</textarea>` : `<input class="settings-input" id="gi_${f[0]}" type="${f[2]}" value="${mcEsc(GI.answers[f[0]] || '')}" style="width:100%;">`}</div>`).join('')}
+    <div style="display:flex;gap:10px;margin-top:8px;">${GI.step > 0 ? '<button class="btn btn-ghost" onclick="giStep(-1)">Back</button>' : ''}<button class="btn btn-primary" onclick="giStep(1)">${GI.step === GI_QS.length - 1 ? 'Finish' : 'Next'}</button></div></div>`;
+}
+async function giStep(dir) {
+  const q = GI_QS[GI.step];
+  q.f.forEach(f => { const e = document.getElementById('gi_' + f[0]); if (e) GI.answers[f[0]] = e.value; });
+  if (GI.answers.birthday) await saveSetting('birthday', GI.answers.birthday);
+  const row = { answers: GI.answers };
+  if (GI.id) await mcUpdate('goal_interview', GI.id, row); else { const r = await mcInsert('goal_interview', row); if (r) GI.id = r.id; }
+  if (dir > 0 && GI.step === GI_QS.length - 1) { GI.done = true; }
+  else GI.step = Math.max(0, Math.min(GI_QS.length - 1, GI.step + dir));
+  giRender();
+}
+async function giApply() {
+  const goals = await mcRows('goals', 'created_at'), a = GI.answers;
+  const by = k => goals.find(g => g.key === k);
+  const score = parseInt(String(a.score || '').match(/\d{3}/g) ? String(a.score).match(/\d{3}/g)[0] : '');
+  const ps = by('personal_score'); if (ps && score >= 300 && score <= 850) await mcUpdate('goals', ps.id, { current_value: score });
+  const ci = by('credit_income'); const best = parseFloat(a.bestYear); if (ci && best > 0) await mcUpdate('goals', ci.id, { target_value: Math.round(best / 12) });
+  const ab = by('acquire_business'); if (ab) await mcUpdate('goals', ab.id, { notes: ['Buy box:', a.buyIndustry, a.buyPrice, a.buyHours ? a.buyHours + ' hrs/wk' : '', a.remote, a.style].filter(Boolean).join(' | ') });
+  const dp = by('debt_payoff'); if (dp && a.spsDate) await mcUpdate('goals', dp.id, { notes: 'SPS decision date ' + a.spsDate + (a.spsContact ? ' (' + a.spsContact + ')' : '') });
+  showToast('Goals updated', 'success'); showPage('mission-control');
 }
 
 </script>
